@@ -144,11 +144,8 @@ const ImportQuestions = () => {
             {/* The paper is in; say what comes next rather than leaving
                 the sidebar to be searched for it. */}
             <div className="mt-3 flex flex-wrap gap-2">
-              <button onClick={() => navigate("/admin/students/add")} className="exam-action-primary">
-                Next: add candidates
-              </button>
-              <button onClick={() => navigate("/admin/questions")} className="exam-action-quiet">
-                Review the questions
+              <button onClick={() => navigate("/admin/questions")} className="exam-action-primary">
+                Next: check the questions
               </button>
             </div>
           </>)}

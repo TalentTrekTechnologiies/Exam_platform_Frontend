@@ -142,7 +142,9 @@ export default function CreateExam() {
         // every admin through a screen they should usually skip made an
         // optional step look mandatory. It stays reachable from the sidebar for
         // anyone typing a paper by hand who wants the structure first.
-        navigate("/admin/questions");
+        // Straight to step 1 of the setup: the paper. (It went to Questions,
+        // which only offered the import from there.)
+        navigate("/admin/questions/import");
       }
     } catch (err) {
       alert("Error saving exam.");

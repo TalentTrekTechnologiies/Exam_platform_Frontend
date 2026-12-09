@@ -745,8 +745,8 @@ const QuestionManagement = () => {
           <button onClick={() => navigate("/admin/review")} className="exam-action-quiet">
             Review &amp; finalise paper
           </button>
-          <button onClick={() => navigate("/admin/students/add")} className="exam-action-primary">
-            Next: add candidates
+          <button onClick={() => navigate("/admin/sections")} className="exam-action-primary">
+            Next: sections
           </button>
         </div>
       )}

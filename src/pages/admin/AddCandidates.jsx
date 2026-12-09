@@ -230,11 +230,8 @@ const AddCandidates = () => {
 
       {saved && (
         <div className="mb-5 flex flex-wrap gap-2">
-          <button onClick={() => navigate("/admin/publish")} className="exam-action-primary">
-            Next: publish &amp; share the link
-          </button>
-          <button onClick={() => navigate("/admin/slots")} className="exam-action-quiet">
-            Check the slots
+          <button onClick={() => navigate("/admin/settings")} className="exam-action-primary">
+            Next: check duration &amp; settings
           </button>
         </div>
       )}
