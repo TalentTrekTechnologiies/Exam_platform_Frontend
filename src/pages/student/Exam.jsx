@@ -54,6 +54,16 @@ const FULLSCREEN_POLL_MS = 1000;
 const initialsOf = (name = "") =>
   name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "—";
 
+/** "42:10", or "1:02:05" past an hour. */
+const formatClock = (seconds) => {
+  const t = Math.max(0, Math.ceil(seconds));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const sec = t % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+};
+
 const formatLeft = (seconds) => {
   if (seconds == null) return "";
   const h = Math.floor(seconds / 3600);
@@ -209,6 +219,12 @@ const Exam = () => {
   const [showSummary, setShowSummary] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
   const [examInfo, setExamInfo] = useState(null);
+  // Seconds until the candidate's own Submit opens: halfway through the paper,
+  // counted on the same clock as the timer. Time returned for a dropped
+  // connection moves it later, never earlier than the server allows.
+  const halfSeconds = (Number(examInfo?.duration) || 0) * 30;
+  const submitOpensIn = halfSeconds > 0 && remainingSeconds != null
+    ? Math.max(0, remainingSeconds - halfSeconds) : 0;
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [fsError, setFsError] = useState("");
@@ -1042,11 +1058,17 @@ const Exam = () => {
           </div>
 
           <div className="shrink-0 border-t border-gray-200 px-5 py-4">
+            {/* The candidate's own Submit opens halfway through the paper. Papers
+                were going in within a minute of opening with one answer or
+                none, and a submit cannot be undone; the server refuses an
+                earlier one too. Time running out and repeated violations
+                still end a paper whenever they happen. */}
             <button
               onClick={() => setShowSummary(true)}
-              className="exam-action w-full border-status-unanswered bg-status-unanswered py-3 text-white hover:opacity-90"
+              disabled={submitOpensIn > 0}
+              className="exam-action w-full border-status-unanswered bg-status-unanswered py-3 text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Submit Exam
+              {submitOpensIn > 0 ? `Submit opens in ${formatClock(submitOpensIn)}` : "Submit Exam"}
             </button>
           </div>
         </aside>
