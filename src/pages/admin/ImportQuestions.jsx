@@ -58,7 +58,13 @@ const ImportQuestions = () => {
   // A question with no key would be unmarkable, so importing is blocked until
   // every remaining row has one. This is the guard that makes the whole flow safe.
   const missingKeys = rows.filter((r) => !r.correctAnswer).length;
-  const incomplete = rows.filter((r) => !r.questionText || !r.optionA || !r.optionB).length;
+  // A picture counts: papers that print every stem and option as an image
+  // could otherwise never be imported, however complete they were.
+  const has = (text, image) => Boolean((text && String(text).trim()) || image);
+  const incomplete = rows.filter((r) =>
+    !has(r.questionText, r.questionImage || (r.images && r.images.length))
+    || !has(r.optionA, r.optionAImage)
+    || !has(r.optionB, r.optionBImage)).length;
   const canImport = rows.length > 0 && missingKeys === 0 && incomplete === 0;
 
   /**
@@ -77,7 +83,10 @@ const ImportQuestions = () => {
   const confirm = async () => {
     setBusy(true); setError("");
     try {
-      const report = await api.post("/admin/question/import/confirm", { examId: Number(examId), questions: rows });
+      // Hundreds of questions take longer to save than the usual 15 s: giving
+      // up early reported a failure for a save that went on to finish, and
+      // pressing Import again added every question a second time.
+      const report = await api.post("/admin/question/import/confirm", { examId: Number(examId), questions: rows }, { timeoutMs: 180000 });
       setSaved(report);
       setPreview(null);
       setRows([]);
