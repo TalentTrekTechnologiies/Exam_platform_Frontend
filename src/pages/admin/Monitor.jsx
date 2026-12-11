@@ -225,7 +225,7 @@ const Monitor = () => {
               onClick={() => setFilter("FLAGGED")}
               className="flex items-center gap-2 rounded-exam border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800"
             >
-              <FiAlertTriangle /> {data.flagged} with proctoring violations
+              <FiAlertTriangle /> {data.flagged} with warnings or camera notes
             </button>
           )}
         </div>
@@ -309,7 +309,7 @@ const Monitor = () => {
               <th className="px-5 py-3 text-right exam-label">Answered</th>
               <th className="px-5 py-3 text-right exam-label">Time left</th>
               <th className="px-5 py-3 text-right exam-label">Last seen</th>
-              <th className="px-5 py-3 text-right exam-label">Flags</th>
+              <th className="px-5 py-3 text-right exam-label" title="Warnings for leaving the exam. The third one submits the paper.">Warnings</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -344,12 +344,22 @@ const Monitor = () => {
                   </td>
                   <td className="px-5 py-3 text-right text-xs text-gray-500">{ago(c.lastSeen || c.startedAt)}</td>
                   <td className="px-5 py-3 text-right">
-                    {c.violations > 0 ? (
+                    {c.strikes > 0 ? (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 tabular">
-                        {c.violations}
+                        {c.strikes}/3
                       </span>
                     ) : (
                       <span className="text-gray-300">—</span>
+                    )}
+                    {/* Everything else on record: camera notes, and the extra
+                        events one departure raises. Never part of the three. */}
+                    {c.violations > (c.strikes || 0) && (
+                      <div
+                        className="mt-1 text-[11px] text-gray-400"
+                        title="Logged for review only. These do not count toward the three warnings."
+                      >
+                        +{c.violations - (c.strikes || 0)} logged
+                      </div>
                     )}
                   </td>
                 </tr>

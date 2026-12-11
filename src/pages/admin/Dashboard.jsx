@@ -4,12 +4,10 @@ import Layout from "../../components/Layout/Layout";
 import Card from "../../components/UI/Card";
 import { BarChart } from "../../components/UI/Chart";
 import { FiUsers, FiBook, FiClock, FiAward, FiPlusCircle, FiList, FiCheckSquare, FiCalendar, FiArrowRight, FiEdit3 } from "react-icons/fi";
-import { useExam } from "../../contexts/ExamContext";
 import { API_BASE, api, uploadUrl, readAdmin } from "../../lib/api";
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { questions, examSettings } = useExam();
 
   // ✅ STEP 2: USE REAL ADMIN DATA
   const admin = readAdmin();
@@ -88,11 +86,18 @@ const Dashboard = () => {
       });
       const chartDataFromAPI = chartRes.ok ? await chartRes.json() : null;
       
+      // These two came from the candidate's own exam state, which is empty on
+      // a staff screen: the tiles read 0 questions and 180 minutes for good.
+      const bank = await api.get("/admin/questions/count").catch(() => null);
+      const exams = await api.get("/admin/exam").catch(() => []);
+      const openId = localStorage.getItem("examId");
+      const openExam = (exams || []).find((e) => String(e.id) === openId) || exams?.[0];
+
       setStats({
         totalStudents: totalStudents,
-        questionsBank: questions.length,
+        questionsBank: Number(bank?.count ?? 0),
         avgScore: avgScore,
-        examDuration: examSettings?.duration || 180
+        examDuration: openExam?.duration || 0
       });
       
       setRecentActivities(activities);

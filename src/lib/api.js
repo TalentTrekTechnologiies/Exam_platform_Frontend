@@ -318,10 +318,13 @@ export const examApi = {
     api.post(`/student/submit/${attemptId}?reason=${encodeURIComponent(reason || "candidate submitted")}`),
   /**
    * Reports a proctoring event. Deliberately swallows its own errors: an
-   * integrity log must never interrupt a candidate's exam.
+   * integrity log must never interrupt a candidate's exam. `counted` says
+   * whether the candidate was given a warning for it.
    */
-  reportViolation: (attemptId, type, occurrence, detail) =>
-    api.post("/student/violation", { attemptId, type, occurrence, detail }).catch(() => null),
+  reportViolation: (attemptId, type, occurrence, detail, counted) =>
+    api.post("/student/violation", { attemptId, type, occurrence, detail, counted }).catch(() => null),
+  /** Warnings already held against this paper, whichever computer they were given on. */
+  strikes: (attemptId) => api.get(`/student/strikes/${attemptId}`).then((r) => Number(r?.strikes) || 0),
   result: (attemptId) => api.get(`/student/result/${attemptId}`),
   examInfo: (examId) => api.get(`/student/exam-info/${examId}`),
 

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout/Layout";
 import Modal from "../../components/UI/Modal";
 import { API_BASE, api, uploadUrl } from "../../lib/api";
+import { paperShape } from "../../lib/paperShape";
 import {
   FiEdit2, FiTrash2, FiPlus, FiSearch, FiImage, FiX, FiUploadCloud,
   FiAlertTriangle, FiCheck, FiInbox, FiFileText, FiCopy,
@@ -148,22 +149,8 @@ const QuestionManagement = () => {
   // A per-section tally with the marks each section carries. Staff building an
   // EAMCET or NQT paper work to a blueprint (40 Physics, 40 Chemistry, 80
   // Maths); without this they are counting rows by hand.
-  const coverage = useMemo(() => {
-    const bySection = new Map();
-    let totalMarks = 0;
-    for (const q of questions) {
-      const key = q.sectionId ?? null;
-      const entry = bySection.get(key) || { id: key, count: 0, marks: 0 };
-      entry.count += 1;
-      entry.marks += Number(q.marks) || 0;
-      bySection.set(key, entry);
-      totalMarks += Number(q.marks) || 0;
-    }
-    // Sections with no questions yet still belong in the list — an empty
-    // section is exactly the gap this summary exists to reveal.
-    for (const s of sections) if (!bySection.has(s.id)) bySection.set(s.id, { id: s.id, count: 0, marks: 0 });
-    return { rows: [...bySection.values()], totalMarks };
-  }, [questions, sections]);
+  // Counts are per paper, so a section drawing 40 of 480 reads as 40.
+  const coverage = useMemo(() => paperShape(questions, sections), [questions, sections]);
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -506,7 +493,8 @@ const QuestionManagement = () => {
   };
 
   return (
-    <Layout title="Questions" subtitle={`Exam #${examId} · ${questions.length} question(s) · ${coverage.totalMarks} marks`}>
+    <Layout title="Questions" subtitle={`Exam #${examId} · ${coverage.totalQuestions} question(s) per paper${
+      coverage.totalBank > coverage.totalQuestions ? ` (from ${coverage.totalBank})` : ""} · ${coverage.totalMarks} marks`}>
 
       {/* ── Paper shape ─────────────────────────────────────────────────── */}
       {sections.length > 0 && (
@@ -525,6 +513,9 @@ const QuestionManagement = () => {
                 <span className="tabular">{row.marks}</span>
                 <span className="font-normal text-gray-500"> marks</span>
               </div>
+              {row.drawn && (
+                <div className="mt-1 text-xs text-gray-500">per paper, drawn from {row.bank}</div>
+              )}
               {row.count === 0 && (
                 <div className="mt-1 flex items-center gap-1 text-xs text-amber-700">
                   <FiAlertTriangle size={12} /> empty

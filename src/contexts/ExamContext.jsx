@@ -30,6 +30,9 @@ const PENDING_KEY = (id) => `exam_pending_${id}`;
  */
 const STRIKE_TYPES = new Set(["FULLSCREEN_EXIT", "TAB_SWITCH", "APP_SWITCH"]);
 
+/** The warning that ends the paper. Nothing is counted past it. */
+export const MAX_STRIKES = 3;
+
 /**
  * The five states every EAMCET / NEET / NQT candidate navigates by.
  *
@@ -146,13 +149,15 @@ export const ExamProvider = ({ children }) => {
     submitting.current = false;
 
     try {
-      const [paper, saved, clock, code] = await Promise.all([
+      const [paper, saved, clock, code, heldStrikes] = await Promise.all([
         examApi.paper(id),
         examApi.responses(id),
         examApi.remaining(id),
         // A paper with no coding questions simply gets an empty object; this
         // must never be the reason an exam fails to load.
         examApi.myCode(id).catch(() => ({})),
+        // Nor may this: without it the count kept in this browser stands.
+        examApi.strikes(id).catch(() => 0),
       ]);
 
       setQuestions(Array.isArray(paper) ? paper : []);
@@ -168,7 +173,9 @@ export const ExamProvider = ({ children }) => {
       Object.keys(saved || {}).forEach((qid) => { restoredVisited[qid] = true; });
       setVisited(restoredVisited);
       violationCount.current = readJson(VIOLATIONS_KEY(id), 0);
-      strikeCount.current = readJson(STRIKES_KEY(id), 0);
+      // Whichever is higher. This browser's count misses warnings given on
+      // another computer; the server's misses any that never reached it.
+      strikeCount.current = Math.min(MAX_STRIKES, Math.max(readJson(STRIKES_KEY(id), 0), heldStrikes));
       setViolations(violationCount.current);
       setStrikes(strikeCount.current);
       pending.current = readJson(PENDING_KEY(id), {});
@@ -288,7 +295,7 @@ export const ExamProvider = ({ children }) => {
     // The caller can decline the strike while still logging the event — how a
     // single departure reported by three different browser events costs one
     // warning rather than three.
-    const counted = countAsStrike && STRIKE_TYPES.has(type);
+    const counted = countAsStrike && STRIKE_TYPES.has(type) && strikeCount.current < MAX_STRIKES;
 
     violationCount.current += 1;
     setViolations(violationCount.current);
@@ -303,7 +310,7 @@ export const ExamProvider = ({ children }) => {
       // Fire and forget — never let logging block or fail the exam. Every
       // flag is still reported; occurrence stays the running total so the
       // audit trail numbers each event in the order it happened.
-      examApi.reportViolation(Number(attemptId), type, violationCount.current, detail);
+      examApi.reportViolation(Number(attemptId), type, violationCount.current, detail, counted);
     }
 
     // The strike count, because this is what decides whether the paper ends.

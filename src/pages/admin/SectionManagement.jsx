@@ -90,6 +90,10 @@ const SectionManagement = () => {
         setForm({ name: "", totalMarks: "", questionsToDraw: "", durationMinutes: "" });
         setEditingId(null);
         fetchSections();
+      } else {
+        // Said nothing before, so a refused save looked like a saved one.
+        const body = await res.json().catch(() => null);
+        alert(body?.message || "The section was not saved. Sign in again and retry.");
       }
     } catch (err) {
       alert("Failed to save section.");

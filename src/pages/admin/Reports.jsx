@@ -23,7 +23,7 @@ const ALL_COLUMNS = [
   { title: "Year",         width: 8,  value: (c) => c.year ?? "", optional: "year" },
   { title: "Exam",         width: 28, value: (c, d) => d.examTitle ?? "" },
   { title: "Marks",        width: 8,  value: (c) => (c.submitted ? c.score : "") },
-  { title: "Out Of",       width: 8,  value: (c, d) => d.totalMarks ?? "" },
+  { title: "Out Of",       width: 8,  value: (c, d) => c.outOf ?? d.totalMarks ?? "" },
   { title: "Percentage",   width: 11, value: (c) => (c.submitted && c.percentage != null ? c.percentage : "") },
   { title: "Status",       width: 22, value: (c) => (c.submitted ? "Submitted" : "Absent / not submitted") },
   { title: "Submitted At", width: 22, value: (c) => (c.submittedAt ? new Date(c.submittedAt).toLocaleString() : "") },
@@ -372,7 +372,7 @@ const Reports = () => {
                           </td>
                         )}
                         <td className="tabular px-5 py-3 text-right text-gray-900">
-                          {c.submitted ? `${c.score}${data?.totalMarks ? ` / ${data.totalMarks}` : ""}` : "—"}
+                          {c.submitted ? `${c.score}${c.outOf ?? data?.totalMarks ? ` / ${c.outOf ?? data.totalMarks}` : ""}` : "—"}
                         </td>
                         <td className="tabular px-5 py-3 text-right text-gray-900">
                           {c.submitted && c.percentage != null ? `${c.percentage}%` : "—"}

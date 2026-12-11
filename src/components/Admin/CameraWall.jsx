@@ -84,9 +84,9 @@ function Tile({ examId, candidate, onOpen }) {
             <span className="text-[10px]">{missing ? "no camera yet" : "waiting…"}</span>
           </div>
         )}
-        {flagged && (
+        {candidate.strikes > 0 && (
           <span className="absolute right-1 top-1 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-            {candidate.violations}
+            {candidate.strikes}/3
           </span>
         )}
       </div>
@@ -119,7 +119,7 @@ function Watch({ examId, candidate, onClose }) {
             </p>
             <p className="mt-0.5 text-xs text-gray-500">
               {candidate.state?.replace("_", " ").toLowerCase()}
-              {candidate.violations ? ` · ${candidate.violations} flag(s)` : ""}
+              {candidate.strikes ? ` · warning ${candidate.strikes} of 3` : ""}
               {" · refreshing every 3s"}
             </p>
           </div>

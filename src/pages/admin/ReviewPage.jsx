@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout/Layout";
 import { API_BASE } from "../../lib/api";
+import { paperShape } from "../../lib/paperShape";
 import {
   FiCheckCircle,
   FiFileText, 
@@ -41,7 +42,7 @@ const ReviewPage = () => {
     fetchData();
   }, [examId]);
 
-  const totalMarks = questions.reduce((sum, q) => sum + (q.marks || 0), 0);
+  const shape = paperShape(questions, sections);
 
   const handlePublish = () => {
     // This button never actually called the publish API — it showed "Exam
@@ -74,8 +75,8 @@ const ReviewPage = () => {
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
           <StatCard icon={<FiPieChart />} label="Sections" value={sections.length} color="indigo" />
-          <StatCard icon={<FiFileText />} label="Questions" value={questions.length} color="blue" />
-          <StatCard icon={<FiAward />} label="Max Marks" value={totalMarks} color="purple" />
+          <StatCard icon={<FiFileText />} label="Questions" value={shape.totalQuestions} color="blue" />
+          <StatCard icon={<FiAward />} label="Max Marks" value={shape.totalMarks} color="purple" />
           <StatCard icon={<FiClock />} label="Rule Set" value={rules.negativeMarking ? `-${rules.negativeMarks} Neg` : "No Neg"} color="orange" />
         </div>
 
@@ -95,13 +96,12 @@ const ReviewPage = () => {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {sections.map((s) => {
-                  const qCount = questions.filter(q => q.sectionId === s.id).length;
-                  const sMarks = questions.filter(q => q.sectionId === s.id).reduce((sum, q) => sum + (q.marks || 0), 0);
+                  const row = shape.rows.find((x) => x.id === s.id);
                   return (
                     <tr key={s.id} className="hover:bg-indigo-50/30 transition-colors">
                       <td className="px-8 py-5 font-bold text-gray-700">{s.name}</td>
-                      <td className="px-8 py-5 text-center font-mono text-gray-500">{qCount}</td>
-                      <td className="px-8 py-5 text-right font-black text-indigo-600">+{sMarks}</td>
+                      <td className="px-8 py-5 text-center font-mono text-gray-500">{row.count}{row.drawn ? ` of ${row.bank}` : ""}</td>
+                      <td className="px-8 py-5 text-right font-black text-indigo-600">+{row.marks}</td>
                     </tr>
                   );
                 })}

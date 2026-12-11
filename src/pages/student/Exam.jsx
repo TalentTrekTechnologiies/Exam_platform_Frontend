@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { useExam } from "../../contexts/ExamContext";
+import { useExam, MAX_STRIKES } from "../../contexts/ExamContext";
 import { examApi, uploadUrl } from "../../lib/api";
 import { createFaceWatch } from "../../lib/faceWatch";
 import { createFrameSender } from "../../lib/proctorFrames";
@@ -10,7 +10,7 @@ import QuestionPanel from "../../components/Exam/QuestionPanel";
 import SubmitSummary from "../../components/Exam/SubmitSummary";
 import { FiAlertCircle, FiMaximize, FiWifiOff, FiGrid, FiX } from "react-icons/fi";
 
-const MAX_WARNINGS = 3;
+const MAX_WARNINGS = MAX_STRIKES;
 
 /**
  * How long after a counted strike further departures are treated as the same
@@ -127,10 +127,14 @@ const useAutoSubmitCountdown = (armed, onDone, seconds = 10) => {
     if (!armed) return undefined;
     setCountdown(seconds);
     let left = seconds;
+    // Keeps asking after zero, every five seconds. The paper is behind this
+    // screen with no button on it, so one submit lost to a dropped connection
+    // would hold the candidate here until the exam ran out. A submit already
+    // on its way is not repeated.
     const t = setInterval(() => {
       left -= 1;
-      setCountdown(left);
-      if (left <= 0) { clearInterval(t); done.current(); }
+      setCountdown(Math.max(0, left));
+      if (left <= 0 && left % 5 === 0) done.current();
     }, 1000);
     return () => clearInterval(t);
   }, [armed, seconds]);
@@ -153,42 +157,33 @@ const ViolationCurtain = ({ count, max, onReEnter, onAutoSubmit }) => {
       )}
     >
       {final
-        ? <>Exam rules were violated {max} times. Submitting in <span className="font-semibold text-red-400 tabular">{countdown}s</span>.</>
+        ? <>You left the exam {max} times, which is the limit. {countdown > 0
+            ? <>Submitting in <span className="font-semibold text-red-400 tabular">{countdown}s</span>.</>
+            : "Submitting your answers…"}</>
         : "You left fullscreen. Return to continue — the clock is still running."}
     </Curtain>
   );
 };
 
-const WarningDialog = ({ count, max, reason, onDismiss, onAutoSubmit }) => {
-  const final = count >= max;
-  const countdown = useAutoSubmitCountdown(final, onAutoSubmit);
-
-  return (
-    <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-chrome/70 p-6 backdrop-blur-sm">
-      <div className="w-full max-w-md overflow-hidden rounded-exam bg-white shadow-2xl">
-        <div className="border-t-4 border-amber-500 px-8 py-7 text-center">
-          <FiAlertCircle className="mx-auto mb-4 text-3xl text-amber-500" />
-          <h3 className="text-lg font-semibold text-gray-900">
-            {final ? `Auto-submitting in ${countdown}s` : `Warning ${count} of ${max}`}
-          </h3>
-          <p className="mt-2 text-sm text-gray-600">{reason}</p>
-          {!final && (
-            <p className="mt-3 text-xs text-gray-400">
-              {max - count} more will end your exam automatically.
-            </p>
-          )}
-        </div>
-        {!final && (
-          <div className="border-t border-gray-200 bg-gray-50 px-8 py-4">
-            <button onClick={onDismiss} className="exam-action-primary w-full py-3">
-              I understand
-            </button>
-          </div>
-        )}
+const WarningDialog = ({ count, max, reason, onDismiss }) => (
+  <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-chrome/70 p-6 backdrop-blur-sm">
+    <div className="w-full max-w-md overflow-hidden rounded-exam bg-white shadow-2xl">
+      <div className="border-t-4 border-amber-500 px-8 py-7 text-center">
+        <FiAlertCircle className="mx-auto mb-4 text-3xl text-amber-500" />
+        <h3 className="text-lg font-semibold text-gray-900">Warning {count} of {max}</h3>
+        <p className="mt-2 text-sm text-gray-600">{reason}</p>
+        <p className="mt-3 text-xs text-gray-400">
+          {max - count} more will end your exam automatically.
+        </p>
+      </div>
+      <div className="border-t border-gray-200 bg-gray-50 px-8 py-4">
+        <button onClick={onDismiss} className="exam-action-primary w-full py-3">
+          I understand
+        </button>
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -806,6 +801,23 @@ const Exam = () => {
     );
   }
 
+  /*
+   * The limit reached, from the count itself rather than from the event that
+   * reached it. This was shown only by the warning that brought the third
+   * strike, so a refresh during its ten seconds threw it away and the
+   * candidate carried on with three strikes and a paper that never closed.
+   * Ahead of the fullscreen gate, so signing back in lands here too.
+   */
+  if (strikes >= MAX_WARNINGS) {
+    return (
+      <ViolationCurtain
+        count={strikes}
+        max={MAX_WARNINGS}
+        onAutoSubmit={() => handleSubmit("auto-submit: repeated violations")}
+      />
+    );
+  }
+
   if (!isFullscreen && !started.current) {
     return <FullscreenGate onEnter={enterFullscreen} error={fsError} />;
   }
@@ -816,7 +828,6 @@ const Exam = () => {
         count={strikes}
         max={MAX_WARNINGS}
         onReEnter={enterFullscreen}
-        onAutoSubmit={() => handleSubmit("auto-submit: repeated fullscreen violations")}
       />
     );
   }
@@ -843,7 +854,6 @@ const Exam = () => {
           max={MAX_WARNINGS}
           reason={warning.reason}
           onDismiss={() => setWarning(null)}
-          onAutoSubmit={() => handleSubmit("auto-submit: repeated violations")}
         />
       )}
 
